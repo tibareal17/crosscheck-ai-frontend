@@ -1,3 +1,4 @@
+import { delay } from 'msw'
 import { http, HttpResponse } from 'msw/http'
 
 import type {
@@ -6,6 +7,7 @@ import type {
   VerificationResult,
 } from '../../features/verification/types/verification'
 
+import { readHistory, writeHistory } from '../services/historyStorage'
 import { verificationScenarios } from '../data/verificationScenarios'
 
 import {
@@ -34,8 +36,39 @@ function isVerificationRequest(
   )
 }
 
+function storageError() {
+  return HttpResponse.json(
+    { message: 'Cannot access demo history. Check your browser storage settings.' },
+    { status: 503 }
+  )
+}
+
 export const verificationHandlers = [
+  http.get('/api/verifications', () => {
+    try {
+      return HttpResponse.json(readHistory())
+    } catch {
+      return storageError()
+    }
+  }),
+
+  http.delete('/api/verifications/:id', ({ params }) => {
+    try {
+      const records = readHistory()
+      const kept = records.filter(item => item.id !== params.id)
+      if (kept.length === records.length) {
+        return HttpResponse.json({ message: 'Check not found.' }, { status: 404 })
+      }
+      writeHistory(kept)
+      return new HttpResponse(null, { status: 204 })
+    } catch {
+      return storageError()
+    }
+  }),
+
   http.post('/api/verifications', async ({ request }) => {
+    // Make the pending state visible during the live demo.
+    await delay(550)
     const body: unknown = await request.json().catch(() => null)
 
     if (!isVerificationRequest(body)) {
@@ -77,6 +110,11 @@ export const verificationHandlers = [
       evidence: scenario.evidence,
     }
 
-    return HttpResponse.json(result, { status: 201 })
+    try {
+      writeHistory([result, ...readHistory()])
+      return HttpResponse.json(result, { status: 201 })
+    } catch {
+      return storageError()
+    }
   }),
 ]

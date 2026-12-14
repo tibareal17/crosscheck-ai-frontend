@@ -8,10 +8,7 @@ import { store } from './app/store'
 import './styles/global.css'
 
 async function enableMocking() {
-  if (!import.meta.env.DEV) {
-    return
-  }
-
+  // This academic demo has no live backend. Preview builds also use MSW.
   const { worker } = await import('./mocks/browser')
 
   return worker.start({
@@ -29,4 +26,7 @@ enableMocking().then(() => {
       </Provider>
     </StrictMode>,
   )
+}).catch(() => {
+  const root = document.getElementById('root')
+  if (root) root.textContent = 'Demo API unavailable. Open the app on localhost or HTTPS and reload.'
 })
