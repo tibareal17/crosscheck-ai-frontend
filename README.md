@@ -1,51 +1,34 @@
 # CrossCheck AI
 
-Can three models agree on the wrong answer? This React and TypeScript demo compares simulated responses with a curated reference. Select **Canada** in Verification to see 100% agreement and three refuted answers.
+Учебный проект по курсу Advanced Frontend в Astana IT University. Приложение сравнивает ответы языковых моделей между собой и сверяет их с эталонным ответом из указанного источника.
 
-## Run locally
+**Как попробовать** — откройте **Verification**, выберите **Canada** и нажмите **Run Verification**. В этом примере все три модели называют Торонто, хотя столица Канады — Оттава. Согласие моделей достигает 100%, но все три ответа ошибочны.
 
-Use Node.js 26 LTS and npm. From the repository root, run:
+В демоверсии доступны три готовых сценария. Ответы моделей заданы заранее, REST API имитирует MSW. Для запуска не нужны ключи API и отдельный сервер.
+
+## Запуск
+
+Установите Node.js 26 LTS и выполните в корне проекта
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Allow service workers and local site storage. No API key, account or separate backend is required. For a production build, run `npm run build` followed by `npm run preview`. The preview also uses the simulated API. History is separate for each browser origin, including different ports.
+Откройте адрес, который Vite выведет в терминале. Обычно это http://localhost:5173.
 
-- `npm run lint` runs ESLint.
-- `npm run build` checks TypeScript and builds the SPA.
-- `npm run preview` serves the existing build locally.
+## Разделы приложения
 
-## Demo walkthrough
+- **Verification** — выбор двух или трёх моделей и проверка их ответов.
+- **History** — поиск, просмотр и удаление проверок. История хранится в браузере.
+- **Dashboard** — статистика ответов и случаи, когда все модели ошиблись одинаково.
 
-1. Open **Verification**, select two or three models and run one of the examples below.
-2. Try a custom question outside the fixtures to see the error state, then retry with an example.
-3. Open **History**, search by question, open a record and refresh. A confirmed deletion removes it from the saved list.
-4. Open **Dashboard** to compare answer counts, mean agreement per check and the number of unanimous errors.
+## Структура проекта
 
-| Example with all three models | Agreement | Evidence outcome |
-| --- | ---: | --- |
-| Australia | 66.67% | Two verified, one refuted against [Canberra](https://www.nca.gov.au/education/canberras-history/canberra-seat-government) |
-| Canada | 100% | Three refuted against [Ottawa](https://www.canada.ca/en/immigration-refugees-citizenship/services/settle-canada/land-climate.html) |
-| Fictional world | 33.33% | Three uncertain, no reference available |
+В `src/features` находятся три функциональных модуля, в `src/app` — маршруты и хранилище Redux, в `src/mocks` — демонстрационные данные и обработчики запросов.
 
-Agreement is the frequency of the most common normalized answer divided by the number of selected models. The demo compares short answers after trimming and lowercasing. It does not call any model, retrieve evidence from the web or evaluate real model accuracy.
+[Схема архитектуры и обоснование решений](docs/architecture.md)
 
-## Project structure
+**Стек** — React, TypeScript, Redux Toolkit, React Router, Vite, CSS Modules и MSW.
 
-| Directory | Responsibility |
-| --- | --- |
-| `src/app` | Route composition, Redux store and typed hooks |
-| `src/layouts` | Shared header, sidebar and route outlet |
-| `src/features/verification` | Form, result presentation, API client, async thunk and current check |
-| `src/features/history` | Saved records, search, record details and deletion |
-| `src/features/dashboard` | Aggregate metrics, evidence counts and recent checks |
-| `src/mocks` | MSW handlers, simulated responses, scoring and local persistence |
-| `src/shared`, `src/styles` | Common record styles and base CSS |
-
-See the [architecture diagram and design decisions](docs/architecture.md).
-
-## Academic context
-
-Advanced Frontend, Astana IT University. OpenAI Codex assisted with architecture, code generation, debugging, browser checks and documentation. All example model responses are synthetic.
+При разработке использовался OpenAI Codex для проектирования архитектуры, генерации и отладки кода, проверки интерфейса и подготовки документации.
