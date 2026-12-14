@@ -1,0 +1,82 @@
+import { http, HttpResponse } from 'msw/http'
+
+import type {
+  LlmModel,
+  VerificationRequest,
+  VerificationResult,
+} from '../../features/verification/types/verification'
+
+import { verificationScenarios } from '../data/verificationScenarios'
+
+import {
+  calculateAgreementScore,
+  determineVerdict,
+} from '../services/verificationService'
+
+function isLlmModel(value: unknown): value is LlmModel {
+  return value === 'gpt' || value === 'claude' || value === 'gemini'
+}
+
+function isVerificationRequest(
+  value: unknown
+): value is VerificationRequest {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'question' in value &&
+    typeof value.question === 'string' &&
+    value.question.trim().length > 0 &&
+    'models' in value &&
+    Array.isArray(value.models) &&
+    value.models.length >= 2 &&
+    value.models.every(isLlmModel) &&
+    new Set(value.models).size === value.models.length
+  )
+}
+
+export const verificationHandlers = [
+  http.post('/api/verifications', async ({ request }) => {
+    const body: unknown = await request.json().catch(() => null)
+
+    if (!isVerificationRequest(body)) {
+      return HttpResponse.json(
+        { message: 'A question and at least two distinct models are required.' },
+        { status: 400 }
+      )
+    }
+
+    const scenario = verificationScenarios.find(
+      item => item.question.toLowerCase() === body.question.trim().toLowerCase()
+    )
+
+    if (!scenario) {
+      return HttpResponse.json(
+        { message: 'No demo scenario found for this question.' },
+        { status: 404 }
+      )
+    }
+
+    const responses = body.models.map(model => {
+      const answer = scenario.answers[model]
+
+      return {
+        model,
+        answer,
+        verdict: determineVerdict(answer, scenario.evidence),
+      }
+    })
+
+    const result: VerificationResult = {
+      id: crypto.randomUUID(),
+      question: scenario.question,
+      createdAt: new Date().toISOString(),
+      responses,
+      agreementScore: calculateAgreementScore(
+        responses.map(response => response.answer)
+      ),
+      evidence: scenario.evidence,
+    }
+
+    return HttpResponse.json(result, { status: 201 })
+  }),
+]
