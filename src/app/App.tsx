@@ -1,10 +1,21 @@
-import DashboardPage from '../features/dashboard/pages/DashboardPage'
+import { NavLink } from 'react-router'
+import AppRoutes from './AppRoutes'
 
 function App() {
   return (
-    <main>
-      <DashboardPage />
-    </main>
+    <>
+      <nav>
+        <NavLink to="/">Dashboard</NavLink>
+        {' | '}
+        <NavLink to="/verification">Verification</NavLink>
+        {' | '}
+        <NavLink to="/history">History</NavLink>
+      </nav>
+
+      <main>
+        <AppRoutes />
+      </main>
+    </>
   )
 }
 
