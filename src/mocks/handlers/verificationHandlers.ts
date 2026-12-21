@@ -7,7 +7,11 @@ import type {
   VerificationResult,
 } from '../../features/verification/types/verification'
 
-import { readHistory, writeHistory } from '../services/historyStorage'
+import {
+  addHistoryRecord,
+  deleteHistoryRecord,
+  readHistory,
+} from '../services/historyStorage'
 import { verificationScenarios } from '../data/verificationScenarios'
 
 import {
@@ -54,12 +58,9 @@ export const verificationHandlers = [
 
   http.delete('/api/verifications/:id', ({ params }) => {
     try {
-      const records = readHistory()
-      const kept = records.filter(item => item.id !== params.id)
-      if (kept.length === records.length) {
+      if (typeof params.id !== 'string' || !deleteHistoryRecord(params.id)) {
         return HttpResponse.json({ message: 'Check not found.' }, { status: 404 })
       }
-      writeHistory(kept)
       return new HttpResponse(null, { status: 204 })
     } catch {
       return storageError()
@@ -111,7 +112,7 @@ export const verificationHandlers = [
     }
 
     try {
-      writeHistory([result, ...readHistory()])
+      addHistoryRecord(result)
       return HttpResponse.json(result, { status: 201 })
     } catch {
       return storageError()
