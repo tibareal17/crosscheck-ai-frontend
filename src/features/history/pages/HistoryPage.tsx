@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowLeft, Plus, Search } from 'lucide-react'
+import { ArrowLeft, Plus, RotateCcw, Search } from 'lucide-react'
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { resetVerification, VerificationResults, type VerificationResult } from '../../verification'
 import { useRecords } from '../hooks/useRecords'
 import { removeCheck } from '../store/historySlice'
-import RecordList from '../components/RecordList'
+import HistoryTable from '../components/HistoryTable'
+import { defaultSort, labels, selectRecords, type Outcome, type SortKey } from '../historyTable'
+import table from '../components/HistoryTable.module.css'
 import styles from '../../../shared/Records.module.css'
 
 function HistoryPage() {
@@ -15,14 +17,34 @@ function HistoryPage() {
   const dispatch = useAppDispatch()
   const [params] = useSearchParams()
   const [query, setQuery] = useState('')
+  const [outcome, setOutcome] = useState<Outcome | 'all'>('all')
+  const [modelCount, setModelCount] = useState('all')
+  const [sort, setSort] = useState(defaultSort)
+  const viewport = useRef<HTMLDivElement>(null)
   const id = params.get('id')
-  const selected = items.find(item => item.id === id)
-  const visible = items.filter(item =>
-    item.question.toLowerCase().includes(query.trim().toLowerCase())
-  )
+
+  useEffect(() => {
+    viewport.current?.scrollTo({ top: 0 })
+  }, [query, outcome, modelCount, sort])
+
+  function handleSort(key: SortKey) {
+    setSort(previous => ({
+      key,
+      direction: previous.key === key && previous.direction === 'ascending'
+        ? 'descending'
+        : 'ascending',
+    }))
+  }
+
+  function resetFilters() {
+    setQuery('')
+    setOutcome('all')
+    setModelCount('all')
+    setSort(defaultSort)
+  }
 
   async function handleDelete(item: VerificationResult) {
-    if (!window.confirm('Delete this check?\n\n' + item.question)) return
+    if (!window.confirm('Delete check ' + item.id + '?\n\n' + item.question)) return
     const action = await dispatch(removeCheck(item.id))
     if (removeCheck.fulfilled.match(action) && currentId === item.id) {
       dispatch(resetVerification())
@@ -33,46 +55,82 @@ function HistoryPage() {
   if (status === 'error') return <p role="alert">{error} <button onClick={retry}>Retry</button></p>
 
   if (id) {
+    const selected = items.find(item => item.id === id)
     return (
       <section className={styles.page}>
-        <Link className={styles.back} to="/history"><ArrowLeft size={16} /> All checks</Link>
+        <Link className={styles.back} to="/history"><ArrowLeft size={16} /> Back to history</Link>
         <h1>{selected?.question ?? 'Check not found'}</h1>
         {selected && <VerificationResults result={selected} />}
       </section>
     )
   }
 
+  const visible = selectRecords(items, query, outcome, modelCount, sort)
+
   return (
     <section className={styles.page}>
       <div className={styles.row}>
         <div>
           <h1>History</h1>
-          <p>Checks saved in this browser, newest first.</p>
+          <p>Explore generated examples and checks saved in this browser.</p>
         </div>
         <Link className={styles.primary} to="/verification"><Plus size={18} /> New check</Link>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className={styles.panel}>
-        <div className={styles.row}>
-          <h2>Saved checks ({visible.length})</h2>
-          <label className={styles.search}>
+      <div className={table.panel}>
+        <div className={table.toolbar}>
+          <label className={table.search}>
             <Search size={17} aria-hidden="true" />
             <input
               type="search"
-              placeholder="Search questions"
-              aria-label="Search questions"
+              placeholder="Search by question or ID"
+              aria-label="Search by question or ID"
               value={query}
               onChange={event => setQuery(event.target.value)}
             />
           </label>
+          <select
+            aria-label="Outcome"
+            value={outcome}
+            onChange={event => setOutcome(event.target.value as Outcome | 'all')}
+          >
+            <option value="all">All outcomes</option>
+            {Object.entries(labels).map(([key, label]) => (
+              <option key={key} value={key}>{label}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Model count"
+            value={modelCount}
+            onChange={event => setModelCount(event.target.value)}
+          >
+            <option value="all">Any model count</option>
+            <option value="2">2 models</option>
+            <option value="3">3 models</option>
+          </select>
+          <button type="button" onClick={resetFilters}>
+            <RotateCcw size={15} aria-hidden="true" /> Reset
+          </button>
         </div>
         {visible.length > 0 ? (
-          <RecordList records={visible} deletingId={deletingId} onDelete={handleDelete} />
+          <div className={table.viewport} ref={viewport} tabIndex={0} role="region" aria-label="Scrollable history">
+            <HistoryTable
+              records={visible}
+              sort={sort}
+              onSort={handleSort}
+              deletingId={deletingId}
+              onDelete={handleDelete}
+            />
+          </div>
         ) : (
-          <p className={styles.empty}>
-            {items.length ? 'No matching questions. Try another search.' : 'Run a verification to save your first check.'}
+          <p className={table.empty}>
+            {items.length ? 'No matching checks. Try resetting the filters.' : 'Run a verification to save your first check.'}
           </p>
         )}
+        <div className={table.footer}>
+          <span role="status">{visible.length} of {items.length} checks</span>
+          <span>Mixed = models received different verdicts.</span>
+        </div>
       </div>
     </section>
   )
