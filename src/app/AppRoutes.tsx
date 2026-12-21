@@ -1,9 +1,11 @@
+import { lazy } from 'react'
 import { Routes, Route } from 'react-router'
 
 import MainLayout from '../layouts/MainLayout/MainLayout'
-import DashboardPage from '../features/dashboard/pages/DashboardPage'
-import VerificationPage from '../features/verification/pages/VerificationPage'
-import HistoryPage from '../features/history/pages/HistoryPage'
+
+const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage'))
+const VerificationPage = lazy(() => import('../features/verification/pages/VerificationPage'))
+const HistoryPage = lazy(() => import('../features/history/pages/HistoryPage'))
 
 function AppRoutes() {
   return (
