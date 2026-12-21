@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -26,7 +27,7 @@ interface RowProps {
   onDelete: (record: VerificationResult) => void
 }
 
-function HistoryRow({ record, disabled, onDelete }: RowProps) {
+const HistoryRow = memo(function HistoryRow({ record, disabled, onDelete }: RowProps) {
   const outcome = getOutcome(record)
   const date = new Date(record.createdAt)
   const shortId = record.id.startsWith('seed-') ? record.id : record.id.slice(0, 8)
@@ -72,7 +73,7 @@ function HistoryRow({ record, disabled, onDelete }: RowProps) {
       </td>
     </tr>
   )
-}
+})
 
 interface TableProps {
   records: VerificationResult[]

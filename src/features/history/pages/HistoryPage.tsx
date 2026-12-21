@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowLeft, Plus, RotateCcw, Search } from 'lucide-react'
 
@@ -23,6 +23,11 @@ function HistoryPage() {
   const viewport = useRef<HTMLDivElement>(null)
   const id = params.get('id')
 
+  const visible = useMemo(
+    () => id ? [] : selectRecords(items, query, outcome, modelCount, sort),
+    [id, items, query, outcome, modelCount, sort],
+  )
+
   useEffect(() => {
     viewport.current?.scrollTo({ top: 0 })
   }, [query, outcome, modelCount, sort])
@@ -43,13 +48,13 @@ function HistoryPage() {
     setSort(defaultSort)
   }
 
-  async function handleDelete(item: VerificationResult) {
+  const handleDelete = useCallback(async (item: VerificationResult) => {
     if (!window.confirm('Delete check ' + item.id + '?\n\n' + item.question)) return
     const action = await dispatch(removeCheck(item.id))
     if (removeCheck.fulfilled.match(action) && currentId === item.id) {
       dispatch(resetVerification())
     }
-  }
+  }, [currentId, dispatch])
 
   if (loading) return <p role="status">Loading history…</p>
   if (status === 'error') return <p role="alert">{error} <button onClick={retry}>Retry</button></p>
@@ -64,8 +69,6 @@ function HistoryPage() {
       </section>
     )
   }
-
-  const visible = selectRecords(items, query, outcome, modelCount, sort)
 
   return (
     <section className={styles.page}>
