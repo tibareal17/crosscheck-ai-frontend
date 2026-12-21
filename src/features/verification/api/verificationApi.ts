@@ -1,3 +1,4 @@
+import { apiFetch } from '../../../shared/apiFetch'
 import type {
   VerificationRequest,
   VerificationResult,
@@ -6,7 +7,7 @@ import type {
 export async function createVerification(
   request: VerificationRequest
 ): Promise<VerificationResult> {
-  const response = await fetch('/api/verifications', {
+  const response = await apiFetch('/api/verifications', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
