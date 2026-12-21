@@ -13,8 +13,11 @@ flowchart TD
   V --> Hook
   V --> Results["VerificationResults"]
   H --> Results
-  H --> List["RecordList"]
-  D --> List
+  H --> Table["HistoryTable"]
+  Table --> Window["useVirtualRows"]
+  Table --> Row["HistoryRow (memo)"]
+  D --> List["RecordList"]
+
   D --> Stats["summarize"]
   H --> Records["useRecords"]
   D --> Records
@@ -24,9 +27,11 @@ flowchart TD
   Run -->|POST| API["Fetch clients /api/verifications"]
   Load -->|GET| API
   Delete -->|DELETE by ID| API
-  API --> MSW["MSW request handlers"]
+  API --> Client["apiFetch"]
+  Client --> MSW["MSW request handlers"]
   MSW --> Service["Scenario lookup and evaluation"]
-  MSW --> Storage["Browser localStorage"]
+  MSW --> Storage["User checks and deleted seed IDs in localStorage"]
+  MSW --> Seed["5,000 generated checks in memory"]
   Run -->|pending, fulfilled, rejected| Current["Redux verification slice"]
   Run -->|fulfilled| History["Redux history slice"]
   Load --> History
@@ -40,5 +45,6 @@ flowchart TD
 - **Feature-based organization.** A verification change stays close to its UI, types, state and API client. A global folder per technical layer is simpler initially but distributes a single change across the application. Feature exports keep dependencies visible. The history module consumes the verification result contract and the dashboard uses history exports.
 - **Container and presenter.** VerificationPage binds the custom hook to the form and results. The form manages an editable draft and calls a callback. The results view takes props and is reused by History. Neither presenter needs a Redux store to describe its UI.
 - **State ownership.** Redux Toolkit handles asynchronous state shared across routes. Context and useReducer would require custom handling of the request lifecycle. The history slice reacts to successful verification and loads records on demand. Dashboard derives totals rather than maintaining a second writable copy.
-- **Persistence.** MSW owns localStorage access. The app waits for worker registration before rendering. Only successful POST requests are saved. GET returns the list, the history query parameter selects a record, and DELETE removes it. Reset clears the current form without deleting saved checks.
-- **Scale.** The list and summary operate on all saved checks. For a larger dataset, profile the list, consider pagination and virtualization, and move long-term storage to a backend. Concurrent browser tabs do not synchronize the Redux cache automatically.
+- **Persistence.** The mock API merges generated records with user checks. Only user checks and deleted seed IDs persist in localStorage. Browser tabs do not synchronize Redux state automatically.
+- **Route loading.** React.lazy splits all three page modules. Suspense wraps the outlet, keeping the navigation available. apiFetch shares a worker startup promise across requests. Dashboard and History request data on mount. Verification requests data on submit.
+- **Rendering.** HistoryPage filters and sorts a copy of the records. HistoryTable renders a window of 64 px rows with five extra rows on either side. Spacer rows preserve scroll height. All records remain in memory, so larger datasets may eventually require server-side filtering and pagination.
