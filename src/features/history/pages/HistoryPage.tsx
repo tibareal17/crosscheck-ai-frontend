@@ -118,6 +118,7 @@ function HistoryPage() {
         {visible.length > 0 ? (
           <div className={table.viewport} ref={viewport} tabIndex={0} role="region" aria-label="Scrollable history">
             <HistoryTable
+              viewport={viewport}
               records={visible}
               sort={sort}
               onSort={handleSort}

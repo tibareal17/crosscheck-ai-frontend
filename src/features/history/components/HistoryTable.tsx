@@ -1,9 +1,10 @@
-import { memo } from 'react'
+import { memo, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { VerificationResult } from '../../verification'
 import { getOutcome, labels, type Sort, type SortKey } from '../historyTable'
+import { ROW_HEIGHT, useVirtualRows } from '../hooks/useVirtualRows'
 import styles from './HistoryTable.module.css'
 
 const columns: { key: SortKey, label: string }[] = [
@@ -22,19 +23,20 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
 })
 
 interface RowProps {
+  rowIndex: number
   record: VerificationResult
   disabled: boolean
   onDelete: (record: VerificationResult) => void
 }
 
-const HistoryRow = memo(function HistoryRow({ record, disabled, onDelete }: RowProps) {
+const HistoryRow = memo(function HistoryRow({ rowIndex, record, disabled, onDelete }: RowProps) {
   const outcome = getOutcome(record)
   const date = new Date(record.createdAt)
   const shortId = record.id.startsWith('seed-') ? record.id : record.id.slice(0, 8)
   const models = record.responses.map(response => response.model.toUpperCase()).join(', ')
 
   return (
-    <tr>
+    <tr aria-rowindex={rowIndex} style={{ height: ROW_HEIGHT }}>
       <td>
         <Link
           to={'/history?id=' + encodeURIComponent(record.id)}
@@ -75,7 +77,17 @@ const HistoryRow = memo(function HistoryRow({ record, disabled, onDelete }: RowP
   )
 })
 
+function Spacer({ height }: { height: number }) {
+  if (height === 0) return null
+  return (
+    <tr aria-hidden="true">
+      <td className={styles.spacer} colSpan={columns.length + 1} style={{ height }} />
+    </tr>
+  )
+}
+
 interface TableProps {
+  viewport: RefObject<HTMLDivElement | null>
   records: VerificationResult[]
   sort: Sort
   onSort: (key: SortKey) => void
@@ -83,11 +95,13 @@ interface TableProps {
   onDelete: RowProps['onDelete']
 }
 
-export default function HistoryTable({ records, sort, onSort, deletingId, onDelete }: TableProps) {
+export default function HistoryTable({ viewport, records, sort, onSort, deletingId, onDelete }: TableProps) {
+  const { start, end, top, bottom } = useVirtualRows(viewport, records.length)
+
   return (
-    <table className={styles.table} aria-label="Verification history">
+    <table className={styles.table} aria-label="Verification history" aria-rowcount={records.length + 1}>
       <thead>
-        <tr>
+        <tr aria-rowindex={1}>
           {columns.map(({ key, label }) => {
             const active = sort.key === key
             const Icon = !active ? ArrowUpDown : sort.direction === 'ascending' ? ArrowUp : ArrowDown
@@ -103,14 +117,17 @@ export default function HistoryTable({ records, sort, onSort, deletingId, onDele
         </tr>
       </thead>
       <tbody>
-        {records.map(record => (
+        <Spacer height={top} />
+        {records.slice(start, end).map((record, offset) => (
           <HistoryRow
             key={record.id}
+            rowIndex={start + offset + 2}
             record={record}
             disabled={deletingId !== null}
             onDelete={onDelete}
           />
         ))}
+        <Spacer height={bottom} />
       </tbody>
     </table>
   )
